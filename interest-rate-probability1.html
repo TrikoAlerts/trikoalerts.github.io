@@ -249,10 +249,10 @@
     .otc th:first-child, .otc td:first-child { text-align: left; }
     .otc td.pair { font-weight: 600; color: var(--accent); }
     .otc td.na { color: var(--muted); font-style: italic; text-align: center; }
-    .otc .chg { font-size: 0.78em; margin-left: 4px; }
-    .otc .chg.up { color: var(--up); }
-    .otc .chg.down { color: var(--down); }
-    .otc .chg.flat { color: var(--flat); }
+    .otc .chg { font-size: 0.78em; margin-left: 4px; display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; line-height: 1.4; }
+    .otc .chg.up { color: var(--up, #4ade80); background: rgba(34, 197, 94, 0.16); }
+    .otc .chg.down { color: var(--down, #f87171); background: rgba(239, 68, 68, 0.16); }
+    .otc .chg.flat { color: var(--flat, #8b9bb8); background: rgba(139, 155, 184, 0.14); }
     #banksWrap { overflow-x: auto; border-radius: 12px; background: var(--inner); }
     #banksTable { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
     #banksTable th, #banksTable td { padding: 8px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid #172033; }
