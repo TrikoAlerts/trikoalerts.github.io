@@ -1268,7 +1268,7 @@
               <td class="bank">${flag}${esc(name)}</td>
               <td>${r.cur}</td>
               <td>${nextProbs(r.pr)}</td>
-              <td>${bkMarketClosed() ? '<span class="na">market closed</span>' : fmtMvNum(r.move)}</td>
+              <td>${isMarketClosed() ? '<span class="na">market closed</span>' : fmtMvNum(r.move)}</td>
               <td>${stCell}</td>
             </tr>`;
           }).join("");
