@@ -312,6 +312,9 @@
     .pair-search input::placeholder, #histPair::placeholder { color: var(--muted); }
     .hist-controls select, .hist-controls button { background: var(--inner); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 0.82rem; cursor: pointer; font-family: inherit; }
     .hist-controls button.active { background: #1e3a5f; color: var(--accent); border-color: #2a4a75; }
+    .hl-lvl .lvl.up { color: var(--up, #4ade80); font-weight: 600; }
+    .hl-lvl .lvl.down { color: var(--down, #f87171); font-weight: 600; }
+    [data-hl-scope]:not(.hl-chg) .otc td:not(:nth-child(2)) .chg { color: inherit; background: none; font-weight: 400; }
     .hist-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; min-height: 20px; }
     .hist-stats strong { font-variant-numeric: tabular-nums; }
     /* The box has the same proportions as the drawing, so it keeps its height while "Loading…" is shown and does not jump when data arrives */
@@ -652,20 +655,22 @@
         <p class="note" id="bankNote">Each bar is one closed day: how much the market's expected rate for the bank's next meeting changed over that day, in percent, taken from the same probabilities as in the tables above. Green = the expected rate rose (more hawkish), red = it fell (more dovish). Hover a bar to see its date. Pick a bank with the buttons, or 1YR for the last year, and set a date range with From / To. Days are recorded from 27.11.2026, the series grows by one bar every trading day, and weekends have no bars.</p>
       </section>
 
-      <section class="card" id="atmSection">
+      <section class="card" id="atmSection" data-hl-scope>
         <h2 class="center">ATM Volatilities</h2>
+        <div class="hist-controls hl-controls"><button type="button" data-hl="lvl">Numbers outside brackets</button><button type="button" data-hl="chg">Numbers in brackets</button></div>
         <div class="table-wrap">
           <table class="otc"><thead id="atmHead"></thead><tbody id="atmBody"><tr><td class="na">Loading…</td></tr></tbody></table>
         </div>
-        <p class="note"><strong>ATM volatilities</strong> (OTC market data: FX options traded directly between banks and clients, not on an exchange) = implied volatility (% per year) of at-the-money FX options for each maturity, with the change since the previous report in brackets. A rise means the market expects bigger moves in the pair. Changes shown in parentheses are the most important, as they indicate the fastest market movements. Refreshes at 08:00 and 13:30 CET in winter, and at 09:00 and 14:30 CEST in summer. <span class="otcStamp"></span></p>
+        <p class="note"><strong>ATM volatilities</strong> (OTC market data: FX options traded directly between banks and clients, not on an exchange) = implied volatility (% per year) of at-the-money FX options for each maturity. Numbers outside brackets are the current level; numbers in brackets are the change since the previous report. A rise means the market expects bigger moves in the pair. Changes shown in parentheses are the most important, as they indicate the fastest market movements. Refreshes at 08:00 and 13:30 CET in winter, and at 09:00 and 14:30 CEST in summer. <span class="otcStamp"></span></p>
       </section>
 
-      <section class="card" id="rrSection">
+      <section class="card" id="rrSection" data-hl-scope>
         <h2 class="center">25 Delta Risk Reversal</h2>
+        <div class="hist-controls hl-controls"><button type="button" data-hl="lvl">Numbers outside brackets</button><button type="button" data-hl="chg">Numbers in brackets</button></div>
         <div class="table-wrap">
           <table class="otc"><thead id="rrHead"></thead><tbody id="rrBody"><tr><td class="na">Loading…</td></tr></tbody></table>
         </div>
-        <p class="note"><strong>25 delta risk reversal</strong> (OTC market data: FX options traded directly between banks and clients, not on an exchange) = implied volatility of 25-delta calls minus puts. Positive values: calls are more expensive than puts (upside protection costs more). Negative values: puts are more expensive (downside protection costs more). Change since the previous report in brackets. The changes in brackets are the most important part, because they show shifts in sentiment fastest. Refreshes at 08:00 and 13:30 CET in winter, and at 09:00 and 14:30 CEST in summer. <span class="otcStamp"></span></p>
+        <p class="note"><strong>25 delta risk reversal</strong> (OTC market data: FX options traded directly between banks and clients, not on an exchange) = implied volatility of 25-delta calls minus puts. Positive values: calls are more expensive than puts (upside protection costs more). Negative values: puts are more expensive (downside protection costs more). Numbers outside brackets are the current level; numbers in brackets are the change since the previous report. The changes in brackets are the most important part, because they show shifts in sentiment fastest. Refreshes at 08:00 and 13:30 CET in winter, and at 09:00 and 14:30 CEST in summer. <span class="otcStamp"></span></p>
       </section>
       <div id="otcHist" class="otcHist"></div>
     </div>
@@ -1204,17 +1209,15 @@
             const fmtD = fmt && fmt.date ? fmt.date(iso) : `${iso.slice(8)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
             tip.innerHTML = `<span class="tip-date">${fmtD}</span>`
               + `<span class="tip-val" style="color:${col}">${fmt && fmt.val ? fmt.val(v) : sign + (pct ? (Math.abs(v) / 100).toFixed(3) + "%" : Math.abs(Math.round(v * 10) / 10).toFixed(1) + " bp")}</span>`;
-            // Tooltip sits right at the bar: centred on it, just above a positive bar or just below a negative one
-            const barCx = barX + bw / 2, endY = yOf(v);
-            // SVG elements have no offsetLeft/offsetTop, so measure the chart box position directly
+            // Tooltip moves only horizontally with the bar, centred on it; it stays at the top of the chart
+            const barCx = barX + bw / 2;
             const bx = box.getBoundingClientRect();
-            const svgLeft = r.left - bx.left, svgTop = r.top - bx.top;
+            const svgLeft = r.left - bx.left;
             const px = svgLeft + barCx / W * r.width;
-            const ePx = svgTop + endY / H * r.height;
             const half = tip.offsetWidth / 2;
             tip.style.left = Math.min(box.clientWidth - half - 4, Math.max(half + 4, px)) + "px";
-            if (v > 0) { tip.style.top = Math.max(4, ePx - 6) + "px"; tip.style.transform = "translate(-50%, -100%)"; }
-            else { tip.style.top = (ePx + 6) + "px"; tip.style.transform = "translate(-50%, 0)"; }
+            tip.style.top = "0px";
+            tip.style.transform = "translate(-50%, 0)";
             tip.style.opacity = 1;
           });
           svg.addEventListener("pointerleave", hide);
@@ -1568,14 +1571,32 @@
     const dirOf = (s) => { const n = parseFloat(String(s).replace(",", ".")); return !isFinite(n) || n === 0 ? "flat" : n > 0 ? "up" : "down"; };
     const signed = (s) => { const t = String(s); return /^[+-]/.test(t) || parseFloat(t) === 0 ? t : "+" + t; };
     const chg = (s) => `<span class="chg ${dirOf(s)}">(${esc(signed(s))})</span>`;
+    // Highlight toggles: each table has its own state. Numbers in brackets (changes) start on, numbers outside brackets (levels) start off.
+    const hlState = {};
+    const hlGet = (id) => hlState[id] || (hlState[id] = { lvl: false, chg: true });
+    const hlRefresh = () => document.querySelectorAll("[data-hl-scope]").forEach((card) => {
+      const st = hlGet(card.id);
+      card.classList.toggle("hl-lvl", st.lvl);
+      card.classList.toggle("hl-chg", st.chg);
+      card.querySelectorAll("[data-hl]").forEach((b) => b.classList.toggle("active", !!st[b.dataset.hl]));
+    });
+    const hlControls = () => `<div class="hist-controls hl-controls"><button type="button" data-hl="lvl">Numbers outside brackets</button><button type="button" data-hl="chg">Numbers in brackets</button></div>`;
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("[data-hl]");
+      const card = b && b.closest("[data-hl-scope]");
+      if (!card) return;
+      const st = hlGet(card.id);
+      st[b.dataset.hl] = !st[b.dataset.hl];
+      hlRefresh();
+    });
 
     function drawTable(headId, bodyId, block) {
       const head = document.getElementById(headId), body = document.getElementById(bodyId);
       if (!head || !body || !block) return;
       head.innerHTML = `<tr><th>Pair</th><th>Spot</th>${block.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>`;
       body.innerHTML = block.rows.map((r) =>
-        `<tr><td class="pair">${esc(r.pair)}</td><td>${esc(r.spot)}${chg(r.spotChg)}</td>`
-        + r.values.map((v) => `<td>${esc(v.v)}${chg(v.d)}</td>`).join("") + `</tr>`
+        `<tr><td class="pair">${esc(r.pair)}</td><td><span style="color:#ffffff">${esc(r.spot)}</span>${chg(r.spotChg)}</td>`
+        + r.values.map((v) => `<td><span class="lvl ${dirOf(v.v)}">${esc(v.v)}</span>${chg(v.d)}</td>`).join("") + `</tr>`
       ).join("");
     }
 
@@ -1798,6 +1819,7 @@
     }
 
     function renderHist() {
+      queueMicrotask(hlRefresh);
       try { renderHistInner(); }
       catch (e) {
         console.error(e);
@@ -1849,13 +1871,14 @@
         const row = b.rows.find((r) => r.pair === histPair);
         if (!row) return "";
         const spotCell = `<td><span style="color:#ffffff">${esc(row.spot ?? "—")}</span>${row.spotChg !== undefined ? chg(row.spotChg) : ""}</td>`;
-        const valCells = row.values.map((v) => `<td>${esc(v.v)}${chg(v.d)}</td>`).join("");
+        const valCells = row.values.map((v) => `<td><span class="lvl ${dirOf(v.v)}">${esc(v.v)}</span>${chg(v.d)}</td>`).join("");
         return `<tr><td>${esc(fmtRepTime(rep.updated))}</td>${spotCell}${valCells}</tr>`;
       }).join("");
 
       const btn = (attr, val, label, on) => `<button type="button" ${attr}="${esc(val)}" class="${on ? "active" : ""}">${esc(label)}</button>`;
       el.innerHTML = `
-        <div class="card" id="otcTable" style="margin-bottom:18px"><h2 class="center">ATM Volatility &amp; 25 Delta Risk Reversal History Table</h2>
+        <div class="card" id="otcTable" data-hl-scope style="margin-bottom:18px"><h2 class="center">ATM Volatility &amp; 25 Delta Risk Reversal History Table</h2>
+        ${hlControls()}
         <div class="hist-controls">
           ${btn("data-tbl", "atm", "ATM Volatility", histTable === "atm")}
           ${btn("data-tbl", "rr", "25 Delta Risk Reversal", histTable === "rr")}
@@ -1893,8 +1916,8 @@
           <div class="hist-field"><span>From</span><input type="text" id="chartFrom" placeholder="DD.MM.YYYY" maxlength="10" inputmode="numeric" autocomplete="off" value="${otcFmt(chFrom)}" data-iso="${chFrom}" /></div>
           <div class="hist-field"><span>To</span><input type="text" id="chartTo" placeholder="DD.MM.YYYY" maxlength="10" inputmode="numeric" autocomplete="off" value="${otcFmt(chTo)}" data-iso="${chTo}" /></div>
         </div>
-        <div class="note" style="text-align:center;margin:6px 0 0"><strong>Daily change (in brackets), sum of all maturities</strong></div><div class="hist-chart" id="otcChgBox" style="margin-top:6px"></div>
-        <div class="note" style="text-align:center;margin:6px 0 0"><strong>Value, sum of all tenors</strong></div><div class="hist-chart" id="otcValBox" style="margin-top:12px"></div>
+        <div class="note" style="text-align:center;margin:6px 0 0"><strong>Daily Change (In Brackets), Sum Of All Maturities</strong></div><div class="hist-chart" id="otcChgBox" style="margin-top:6px"></div>
+        <div class="note" style="text-align:center;margin:6px 0 0"><strong>Numbers Outside Brackets: Current Level, Sum Of All Maturities</strong></div><div class="hist-chart" id="otcValBox" style="margin-top:12px"></div>
         </div>`;
 
       // Bind controls
@@ -1970,6 +1993,7 @@
         document.querySelectorAll(".otcStamp").forEach((el) => { el.textContent = stamp; });
       } catch (e) { console.error(e); showError("Data unavailable"); }
     });
+    hlRefresh();
   })();
   </script>
 </body>
