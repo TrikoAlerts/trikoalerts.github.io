@@ -258,7 +258,7 @@
     .otc .chg, .otcHist .chg { font-size: 0.78em; margin-left: 4px; display: inline-block; padding: 1px 6px; border-radius: 6px; font-weight: 600; line-height: 1.4; }
     .otc .chg.up, .otcHist .chg.up { color: var(--up, #4ade80); background: rgba(34, 197, 94, 0.16); }
     .otc .chg.down, .otcHist .chg.down { color: var(--down, #f87171); background: rgba(239, 68, 68, 0.16); }
-    .otcHist { margin-top: 14px; padding: 12px; border: 1px solid #172033; border-radius: 10px; background: #0b1322; }
+    .otcHist { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: none; }   /* no extra frame: the OTC cards and charts get the same width as the Bank Day Move History card */
     .otcHist .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
     .otcHist select { background: #0f182a; color: inherit; border: 1px solid #172033; border-radius: 6px; padding: 4px 6px; }
     .otcHist .hscroll { max-height: 320px; overflow: auto; }
@@ -1879,23 +1879,66 @@
       }
       return out;
     }
-    // OTC charts are drawn by the same code and with the same settings as the Bank Day Move History chart:
-    // one slot per weekday, same bar width, zero line, colours, hover and tooltip.
-    // agg "sum": one bar per day = sum of the day's reports (daily change); agg "last": the day's last report (current level).
-    function otcHistChart(box, items, from, to, agg) {
+    // OTC charts: one bar per Saxo report, drawn with the same frame, sizes, zero line, colours and hover as the Bank Day Move History chart.
+    // Each weekday is one slot (as in the bank chart); reports of the same day share that slot side by side.
+    function otcHistChart(box, items, from, to) {
       if (!box) return;
+      if (!items.length) { box.innerHTML = '<div class="status-msg">No reports in this period</div>'; return; }
       if (!from || from < OTC_START) from = OTC_START;
+      const phone = window.innerWidth < 600, tablet = !phone && window.innerWidth < 1024;
+      const W = phone ? 340 : 900, H = phone ? 340 : tablet ? 310 : 260, L = 10, R = 10, T = 14, B = 10;
+      const iw = W - L - R, ih = H - T - B;
+      const days = to && from <= to ? otcDaysBetween(from, to) : [];
+      const idx = new Map(days.map((d, i) => [d, i]));
+      const slot = iw / Math.max(days.length, 1);
+      const sorted = items.slice().sort((p, q) => p.ts - q.ts);
       const byDay = new Map();
-      items.slice().sort((p, q) => p.ts - q.ts).forEach((it) => {
-        const k = otcDayOf(it.ts), cur = byDay.get(k);
-        if (!cur) byDay.set(k, { date: k, v: it.v });
-        else if (agg === "sum") cur.v += it.v;
-        else cur.v = it.v;                                   // reports are in time order: the last one of the day wins
+      sorted.forEach((it) => {
+        const k = otcDayOf(it.ts);
+        if (!idx.has(k)) return;
+        if (!byDay.has(k)) byDay.set(k, []);
+        byDay.get(k).push(it);
       });
-      const data = [...byDay.values()];
-      drawHistChart(data, "No reports in this period", from, to,
-        { box: box.id, noAxis: true, minTop: 1, sharedMax: 0,
-          fmt: { date: otcFmt, val: (v) => fmtOtc(v) } });
+      const bars = [];
+      byDay.forEach((list, k) => {
+        const i = idx.get(k), sub = slot / list.length;
+        const bw = Math.max(1, Math.min(34, sub - 1.5));   // same rule as the bank chart: 1.5 units of visible gap
+        list.forEach((it, j) => bars.push({ it, i, x: L + slot * i + sub * j + (sub - bw) / 2, w: bw }));
+      });
+
+      const maxAbs = Math.max(1, ...items.map((i) => Math.abs(i.v)));
+      const step = maxAbs <= 5 ? 1 : maxAbs <= 10 ? 2 : maxAbs <= 25 ? 5 : maxAbs <= 50 ? 10 : 25;
+      const top = Math.ceil(maxAbs / step) * step;
+      const y = (v) => T + ih / 2 - (v / top) * (ih / 2);
+      const barSvg = bars.map((b) => {
+        const col = b.it.v > 0 ? "var(--up)" : b.it.v < 0 ? "var(--down)" : "var(--flat)";
+        const y0 = y(0), y1 = y(b.it.v);
+        return `<rect class="bar" x="${b.x}" y="${Math.min(y0, y1)}" width="${b.w}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="${Math.min(2, b.w / 2)}" fill="${col}"/>`;
+      }).join("");
+      box.innerHTML = `<div class="hist-scroll"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="OTC bars">`
+        + `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#3a4a68"/>${barSvg}`
+        + `<line class="hist-cursor" x1="0" x2="0" y1="${T}" y2="${H - B}"/></svg></div><div class="hist-tip"></div>`;
+
+      const svg = box.querySelector("svg"), line = box.querySelector(".hist-cursor"), tip = box.querySelector(".hist-tip");
+      const hide = () => { line.style.opacity = 0; tip.style.opacity = 0; };
+      svg.addEventListener("pointermove", (e) => {
+        const r = svg.getBoundingClientRect();
+        const sx = (e.clientX - r.left) / r.width * W;
+        if (sx < L || sx > L + iw) return hide();
+        line.setAttribute("x1", sx); line.setAttribute("x2", sx); line.style.opacity = 1;
+        const i = Math.min(days.length - 1, Math.max(0, Math.floor((sx - L) / slot)));
+        const cand = bars.filter((b) => b.i === i);
+        if (!cand.length) { tip.style.opacity = 0; return; }   // no report on this weekday
+        const b = cand.reduce((a, c) => (Math.abs(c.x + c.w / 2 - sx) < Math.abs(a.x + a.w / 2 - sx) ? c : a));
+        const col = b.it.v > 0 ? "var(--up)" : b.it.v < 0 ? "var(--down)" : "var(--flat)";
+        tip.innerHTML = `<span class="tip-date">${otcWhen(b.it.ts)}</span><span class="tip-val" style="color:${col}">${fmtOtc(b.it.v)}</span>`;
+        const bx = box.getBoundingClientRect();
+        const cx = (b.x + b.w / 2) / W * r.width + (r.left - bx.left);
+        tip.style.left = Math.min(Math.max(0, cx - tip.offsetWidth / 2), box.clientWidth - tip.offsetWidth) + "px";
+        tip.style.top = "0px";
+        tip.style.opacity = 1;
+      });
+      svg.addEventListener("pointerleave", hide);
     }
 
     function renderHist() {
@@ -1999,7 +2042,7 @@
         </div>
         <p class="hist-title">Daily Change (In Brackets), Sum Of All Maturities</p><div class="hist-chart" id="otcChgBox"></div>
         <p class="hist-title">Numbers Outside Brackets: Current Level, Sum Of All Maturities</p><div class="hist-chart" id="otcValBox"></div>
-        <p class="note" id="otcChartNote">Each bar is one closed day. Top chart (Daily Change, in brackets): how much the ATM volatility or 25 delta risk reversal changed over that day, summed over all maturities of the chosen pair, from the Saxo reports of that day. Bottom chart (Current Level, outside brackets): the level at the last Saxo report of that day, summed over all maturities. Green = positive, red = negative. Hover a bar to see its date. Pick the table and the pair with the buttons, or 1YR for the last year, and set a date range with From / To. Weekends have no bars.</p>
+        <p class="note" id="otcChartNote">Each bar is one Saxo OTC report, placed on its weekday; reports from the same day sit side by side, and weekends have no bars. Top chart (Daily Change, in brackets): the change since the previous report, summed over all maturities of the chosen pair. Bottom chart (Current Level, outside brackets): the level in that report, summed over all maturities. Green = positive, red = negative. Hover a bar to see its date and time. Pick the table and the pair with the buttons, or 1YR for the last year, and set a date range with From / To.</p>
         </div>`;
 
       // Bind controls
@@ -2025,8 +2068,8 @@
         .reverse();
       const chgData = pts.filter((x) => x.d !== 0).map((x) => ({ ts: x.ts, v: x.d }));
       const valData = pts.filter((x) => x.v !== 0).map((x) => ({ ts: x.ts, v: x.v }));
-      otcHistChart(document.getElementById("otcChgBox"), chgData, chartWinFrom, chTo, "sum");
-      otcHistChart(document.getElementById("otcValBox"), valData, chartWinFrom, chTo, "last");
+      otcHistChart(document.getElementById("otcChgBox"), chgData, chartWinFrom, chTo);
+      otcHistChart(document.getElementById("otcValBox"), valData, chartWinFrom, chTo);
 
       // Date fields: table (otcFrom/otcTo) and charts (chartFrom/chartTo) bind to their own range
       const bindRange = (id, setIso) => {
