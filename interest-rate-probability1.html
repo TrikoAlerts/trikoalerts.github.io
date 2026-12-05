@@ -110,6 +110,7 @@
     .muted { color: var(--muted); }
     td.na { color: var(--muted); font-style: italic; text-align: center; }
     .pc { text-align: center; }
+    .mt-tbl th:nth-child(n+3), .mt-tbl td:nth-child(n+3) { text-align: center; }
     .status-msg { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 0.95rem; }
     .note {
       margin-top: 24px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border);
@@ -956,7 +957,7 @@
         </tr>`;
       }).join("");
 
-      return `<div class="table-wrap"><table>
+      return `<div class="table-wrap"><table class="mt-tbl">
         <thead><tr>
           <th>#</th><th>Meeting</th><th>Days</th>
           <th class="pc">Cut</th><th class="pc">Hold</th><th class="pc">Hike</th>
