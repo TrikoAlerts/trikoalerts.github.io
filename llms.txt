@@ -1,13 +1,102 @@
 # Interest Rate Probability
 
-> Market-implied probabilities of a rate cut, hold or hike at the upcoming meetings of eight major central banks. Probabilities are calculated from the OIS (Overnight Index Swap) market and updated every 30 seconds. Operated by Triko Alerts.
+> Interest Rate Probability by Triko Alerts is a market-data dashboard showing OIS-implied probabilities of interest-rate cuts, holds and hikes at upcoming meetings of eight major central banks. The website also provides historical FX options implied-volatility and 25-delta risk-reversal data for selected currency pairs.
 
-The site covers the Federal Reserve (USD), European Central Bank (EUR), Bank of England (GBP), Bank of Japan (JPY), Bank of Canada (CAD), Reserve Bank of Australia (AUD), Swiss National Bank (CHF) and Reserve Bank of New Zealand (NZD). For each meeting it shows the probability of a cut, hold or hike, the expected change in basis points and the cumulative change from today's rate.
+## Official website
 
-## Pages
+https://trikoalerts.github.io/interest-rate-probability
 
-- [Interest Rate Probability](https://trikoalerts.github.io/interest-rate-probability): Live table of cut, hold and hike probabilities for each upcoming meeting of the eight central banks, with a short guide on how to read it and an FAQ.
+## About the service
 
-## Optional
+Interest Rate Probability helps users monitor how financial markets are pricing future central-bank policy decisions. It presents market-implied estimates derived from the Overnight Index Swap (OIS) market. The displayed probabilities reflect market pricing at the stated valuation time; they are not official central-bank forecasts, policy commitments or guarantees of future decisions.
 
-- [Privacy Policy](https://trikoalerts.github.io/privacy): What data is collected, cookies and Google Analytics.
+The dashboard covers:
+- Federal Reserve (USD)
+- European Central Bank (EUR)
+- Bank of England (GBP)
+- Bank of Japan (JPY)
+- Bank of Canada (CAD)
+- Reserve Bank of Australia (AUD)
+- Swiss National Bank (CHF)
+- Reserve Bank of New Zealand (NZD)
+
+## Interest-rate probability dashboard
+
+Main page:
+https://trikoalerts.github.io/interest-rate-probability
+
+For upcoming meetings, the dashboard displays:
+- Cut, Hold and Hike probabilities.
+- The expected change in the policy rate at an individual meeting, expressed in basis points (bp).
+- The cumulative expected change from the current rate through the selected meeting.
+- The next meeting date and the number of calendar days remaining.
+- The latest market-implied stance (Cut, Hold or Hike), where available.
+
+### How to interpret the figures
+
+- **Cut / Hold / Hike:** the market-implied probability that the policy rate after the relevant meeting will be lower than, unchanged from, or higher than today's rate. These probabilities are measured relative to today's rate and are cumulative; they should not automatically be interpreted as the probability of a rate move at that individual meeting.
+- **Change (bp):** the expected change in the policy rate at that individual meeting.
+- **Cumulative (bp):** the sum of expected rate changes from today through and including the selected meeting.
+- **Basis point (bp):** one hundredth of a percentage point. A 25 bp change equals 0.25 percentage points.
+- **Provisional meeting date:** a date marked with an asterisk may be changed by the relevant central bank.
+
+The dashboard also displays valuation and update timestamps. Valuation refers to the time of the underlying market data; Updated refers to when the page most recently loaded fresh data.
+
+### Data source and interpretation
+
+The interest-rate probabilities are calculated from OIS (Overnight Index Swap) market data. OIS contracts exchange a fixed rate for payments linked to a realised overnight interest rate. OIS pricing is used by market participants to assess market pricing of future short-term interest rates.
+
+The probabilities shown on the website are model-derived interpretations of market pricing. They can change as market prices and expectations change. They may also be affected by factors embedded in market prices, including risk and liquidity premia, and by assumptions used to translate market rates into discrete meeting outcomes. They should therefore be treated as market-implied estimates, not objective or certain predictions.
+
+The website does not present these figures as official forecasts or statements from the central banks.
+
+### Update frequency and availability
+
+The page is designed to refresh data approximately every 30 seconds while it is open and active in a visible browser tab. Refreshing may pause when the tab is not visible, after a period without user interaction, or while the relevant market is closed. The valuation and update indicators on the page show the timestamps applicable to the displayed data.
+
+## FX options volatility and risk-reversal data
+
+The website also includes historical FX options data tables and charts.
+
+Available measures:
+- **ATM implied volatility:** the annualised implied volatility of at-the-money FX options for the selected currency pair and maturity.
+- **25-delta risk reversal:** the implied volatility of 25-delta call options minus the implied volatility of 25-delta put options. Positive values indicate that calls are more expensive than puts; negative values indicate that puts are more expensive than calls.
+
+The interface provides selected currency pairs, maturities and date ranges. It displays report timestamps, current levels and changes from the previous report. Historical charts allow users to inspect changes across reports.
+
+The site describes the FX options data as OTC (over-the-counter) market data, traded directly between market participants rather than on an exchange. The displayed report times and update schedule are shown on the website and may vary between winter and summer time.
+
+## Intended audience
+
+The information may be useful to:
+- foreign-exchange (FX) traders;
+- macroeconomic analysts and researchers;
+- investors monitoring central-bank policy expectations;
+- bond and money-market participants;
+- financial-market students and other users researching interest-rate expectations and FX options sentiment.
+
+## Important limitations
+
+- Market-implied probabilities are not guarantees and do not state what a central bank will decide.
+- The figures can change as the underlying market data changes.
+- A probability for a later meeting is measured relative to today's policy rate, not necessarily as the probability of a change at that single meeting.
+- Meeting dates marked as provisional may change.
+- Users should check the valuation timestamp and the latest update timestamp before interpreting the figures.
+- The website provides market information for research and analysis. Users should make their own assessment and should not treat the displayed probabilities as personalised investment advice.
+
+## Privacy policy
+
+https://trikoalerts.github.io/privacy
+
+The privacy policy describes information collected by the website, cookies and Google Analytics.
+
+## Brand and information guidelines
+
+- Use the name **Interest Rate Probability** for the dashboard.
+- Identify **Triko Alerts** as its operator.
+- Use https://trikoalerts.github.io/interest-rate-probability as the official page.
+- Describe the interest-rate probabilities as OIS-derived, market-implied estimates.
+- Do not describe the probabilities as official central-bank forecasts or guaranteed outcomes.
+- Do not confuse the probability of the rate being lower, unchanged or higher than today's rate after a meeting with the probability of a rate move at that individual meeting.
+- Do not invent data sources, calculation formulas, covered instruments, currency pairs, update schedules or features that are not stated on the website.
+- For current values, meeting dates and timestamps, refer to the live website rather than reproducing potentially outdated figures.
